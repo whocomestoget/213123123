@@ -21,7 +21,7 @@ except ImportError:
     HydropowerCostPredictor = None
 
 # 配置
-TOOL_NAME = "智慧水电成本预测MCP工具集"
+TOOL_NAME = "捷晟化纤成本预测MCP工具集"
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(TOOL_NAME)
 
@@ -44,6 +44,13 @@ cost_predictor = None
 def init_predictor():
     """初始化成本预测器"""
     global cost_predictor
+    # 基于行业配置禁用不适配的模型
+    import os
+    industry = os.getenv("INDUSTRY", "chemical_fiber").lower()
+    if industry in ["chemical_fiber", "textile"]:
+        logger.info("当前行业为化纤/纺织，禁用水电成本预测模型")
+        cost_predictor = None
+        return
     if HydropowerCostPredictor and cost_predictor is None:
         try:
             cost_predictor = HydropowerCostPredictor()
@@ -579,7 +586,7 @@ AHP标度：1=同等重要, 3=稍微重要, 5=明显重要, 7=强烈重要, 9=�
 # - _assess_ecological_risk (C6生态风险)
 # - _assess_financial_risk (C7财务风险)
 
-@mcp.tool()
+# @mcp.tool()
 def predict_hydropower_cost(
     capacity_mw: float,
     project_type: str,
@@ -603,6 +610,15 @@ def predict_hydropower_cost(
         global cost_predictor
         if cost_predictor is None:
             init_predictor()
+        # 行业禁用保护
+        import os
+        industry = os.getenv("INDUSTRY", "chemical_fiber").lower()
+        if industry in ["chemical_fiber", "textile"]:
+            return json.dumps({
+                "status": "disabled",
+                "message": "当前行业配置为化纤/纺织，水电成本预测器暂时禁用",
+                "suggestion": "请改用 predict_chemical_fiber_cost 工具进行成本估算"
+            }, ensure_ascii=False, indent=2)
         
         # 如果仍然无法初始化，检查是否可以导入模块
         if cost_predictor is None:
@@ -721,6 +737,113 @@ def predict_hydropower_cost(
         }, ensure_ascii=False, indent=2)
 
 @mcp.tool()
+def predict_chemical_fiber_cost(
+    capacity_tpd: float,
+    product_type: str,
+    energy_kwh_per_ton: float,
+    steam_tph: float,
+    pta_price_rmb_per_ton: float,
+    meg_price_rmb_per_ton: float,
+    yield_rate: float,
+    waste_rate: float,
+    lines_count: int = 1
+) -> str:
+    """化纤成本规则型估算
+
+    基于关键工艺与资源参数进行规则型成本估算（占位实现），
+    用于在缺少化纤历史数据与训练模型时提供安全的参考值。
+
+    参数:
+        capacity_tpd: 设计产能（吨/天）
+        product_type: 产品类型（POY/FDY/DTY等）
+        energy_kwh_per_ton: 吨丝电耗（kWh/吨）
+        steam_tph: 蒸汽消耗（吨/小时）
+        pta_price_rmb_per_ton: PTA价格（元/吨）
+        meg_price_rmb_per_ton: MEG价格（元/吨）
+        yield_rate: 良率（0-1）
+        waste_rate: 废丝率（0-1）
+        lines_count: 生产线数量（用于人工成本估算）
+
+    返回:
+        JSON字符串，包含单位生产成本、月度成本与成本分解
+    """
+    try:
+        import os
+        # 默认价格配置（可通过环境变量覆盖）
+        electricity_price = float(os.getenv("ELECTRICITY_PRICE_RMB_PER_KWH", "0.85"))
+        steam_price = float(os.getenv("STEAM_PRICE_RMB_PER_TON", "200"))
+        labor_per_month_per_line = float(os.getenv("LABOR_COST_RMB_PER_MONTH_PER_LINE", "30000"))
+        maintenance_cost_rate = float(os.getenv("MAINTENANCE_COST_RATE", "0.03"))
+        packaging_logistics_rate = float(os.getenv("PACKAGING_LOGISTICS_RATE", "0.04"))
+
+        if capacity_tpd <= 0 or yield_rate <= 0:
+            return json.dumps({
+                "status": "error",
+                "message": "产能与良率必须大于0"
+            }, ensure_ascii=False, indent=2)
+
+        # 原料消耗（占位系数，待数据校准）
+        pta_consumption_t_per_ton = 0.855
+        meg_consumption_t_per_ton = 0.345
+
+        raw_material_cost = (
+            pta_consumption_t_per_ton * pta_price_rmb_per_ton +
+            meg_consumption_t_per_ton * meg_price_rmb_per_ton
+        )
+
+        energy_cost = energy_kwh_per_ton * electricity_price
+        capacity_tph = capacity_tpd / 24.0
+        steam_per_ton = steam_tph / capacity_tph if capacity_tph > 0 else 0.0
+        steam_cost = steam_per_ton * steam_price
+
+        # 人工成本（按生产线计入，并摊到单位产量）
+        monthly_output_ton = capacity_tpd * 30.0 * yield_rate
+        labor_cost_per_ton = (lines_count * labor_per_month_per_line) / monthly_output_ton
+
+        waste_cost = waste_rate * raw_material_cost
+        maintenance_cost = maintenance_cost_rate * (raw_material_cost + energy_cost + steam_cost)
+        packaging_logistics_cost = packaging_logistics_rate * (raw_material_cost + energy_cost)
+
+        unit_cost = raw_material_cost + energy_cost + steam_cost + labor_cost_per_ton + waste_cost + maintenance_cost + packaging_logistics_cost
+
+        monthly_total_cost = unit_cost * monthly_output_ton
+
+        result = {
+            "status": "success",
+            "product_type": product_type,
+            "unit_cost_rmb_per_ton": round(unit_cost, 2),
+            "monthly_output_ton": round(monthly_output_ton, 2),
+            "monthly_total_cost_rmb": round(monthly_total_cost, 2),
+            "cost_breakdown": {
+                "raw_material": round(raw_material_cost, 2),
+                "electricity": round(energy_cost, 2),
+                "steam": round(steam_cost, 2),
+                "labor": round(labor_cost_per_ton, 2),
+                "waste": round(waste_cost, 2),
+                "maintenance": round(maintenance_cost, 2),
+                "packaging_logistics": round(packaging_logistics_cost, 2)
+            },
+            "assumptions": {
+                "pta_consumption_t_per_ton": pta_consumption_t_per_ton,
+                "meg_consumption_t_per_ton": meg_consumption_t_per_ton,
+                "electricity_price_rmb_per_kwh": electricity_price,
+                "steam_price_rmb_per_ton": steam_price,
+                "labor_per_month_per_line": labor_per_month_per_line,
+                "maintenance_cost_rate": maintenance_cost_rate,
+                "packaging_logistics_rate": packaging_logistics_rate
+            },
+            "confidence_note": "规则型占位估算，待生产与财务数据到位后重训模型"
+        }
+
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error(f"化纤成本估算失败: {e}")
+        return json.dumps({
+            "status": "error",
+            "message": f"化纤成本估算失败: {str(e)}"
+        }, ensure_ascii=False, indent=2)
+
+# @mcp.tool()
 def assess_project_risk(
     predicted_cost: float,
     project_type: str,
@@ -978,6 +1101,199 @@ def assess_project_risk(
             "message": f"评估失败: {str(e)}"
         }, ensure_ascii=False, indent=2)
 
+@mcp.tool()
+def calculate_chemical_fiber_unit_cost(
+    capacity_tpd: float,
+    product_type: str,
+    days_per_month: int,
+    pta_consumption_t_per_ton: float,
+    meg_consumption_t_per_ton: float,
+    electricity_kwh_per_ton: float,
+    steam_ton_per_ton: float,
+    pta_price_rmb_per_ton: float,
+    meg_price_rmb_per_ton: float,
+    electricity_price_rmb_per_kwh: float,
+    steam_price_rmb_per_ton: float,
+    labor_cost_rmb_per_month_per_line: float,
+    lines_count: int,
+    maintenance_cost_rate: float,
+    packaging_logistics_rate: float,
+    depreciation_rmb_per_month: float,
+    other_overhead_rmb_per_month: float,
+    yield_rate: float,
+    waste_rate: float,
+    sensitivity_pct: float = 0.1
+) -> str:
+    """化纤单位成本核算与敏感性分析
+
+    以明确的工艺与资源参数为输入，计算单位生产成本与月度总成本，
+    并对原料价格、能源价格、良率、废丝率等关键因子进行±敏感性分析。
+
+    参数:
+        capacity_tpd: 设计产能（吨/天）
+        product_type: 产品类型（POY/FDY/DTY等）
+        days_per_month: 月生产天数（通常为30）
+        pta_consumption_t_per_ton: PTA单耗（吨/吨成品）
+        meg_consumption_t_per_ton: MEG单耗（吨/吨成品）
+        electricity_kwh_per_ton: 吨丝电耗（kWh/吨）
+        steam_ton_per_ton: 蒸汽单耗（吨/吨）
+        pta_price_rmb_per_ton: PTA价格（元/吨）
+        meg_price_rmb_per_ton: MEG价格（元/吨）
+        electricity_price_rmb_per_kwh: 电价（元/kWh）
+        steam_price_rmb_per_ton: 蒸汽价格（元/吨）
+        labor_cost_rmb_per_month_per_line: 单条线月人工成本（元/月）
+        lines_count: 生产线数量
+        maintenance_cost_rate: 维护费率（对材料+能耗+蒸汽的比例）
+        packaging_logistics_rate: 包装物流费率（对材料+能耗的比例）
+        depreciation_rmb_per_month: 月折旧费用（元/月）
+        other_overhead_rmb_per_month: 其他期间费用（元/月）
+        yield_rate: 良率（0-1）
+        waste_rate: 废丝率（0-1）
+        sensitivity_pct: 敏感性分析百分比（例如0.1表示±10%）
+
+    返回:
+        JSON字符串，包含单位成本、月度成本、构成分解与敏感性分析结果
+    """
+    try:
+        # 参数校验
+        if capacity_tpd <= 0 or days_per_month <= 0:
+            return json.dumps({
+                "status": "error",
+                "message": "产能与月天数必须大于0"
+            }, ensure_ascii=False, indent=2)
+
+        if not (0 < yield_rate <= 1):
+            return json.dumps({
+                "status": "error",
+                "message": "良率必须在(0,1]范围内"
+            }, ensure_ascii=False, indent=2)
+
+        if not (0 <= waste_rate < 1):
+            return json.dumps({
+                "status": "error",
+                "message": "废丝率必须在[0,1)范围内"
+            }, ensure_ascii=False, indent=2)
+
+        monthly_output_ton = capacity_tpd * days_per_month * yield_rate
+        if monthly_output_ton <= 0:
+            return json.dumps({
+                "status": "error",
+                "message": "计算得到的月产量为0，请检查产能与良率"
+            }, ensure_ascii=False, indent=2)
+
+        raw_material_cost_per_ton = (
+            pta_consumption_t_per_ton * pta_price_rmb_per_ton +
+            meg_consumption_t_per_ton * meg_price_rmb_per_ton
+        )
+
+        electricity_cost_per_ton = electricity_kwh_per_ton * electricity_price_rmb_per_kwh
+        steam_cost_per_ton = steam_ton_per_ton * steam_price_rmb_per_ton
+
+        labor_cost_per_ton = (lines_count * labor_cost_rmb_per_month_per_line) / monthly_output_ton
+        depreciation_cost_per_ton = depreciation_rmb_per_month / monthly_output_ton if depreciation_rmb_per_month >= 0 else 0.0
+        other_overhead_per_ton = other_overhead_rmb_per_month / monthly_output_ton if other_overhead_rmb_per_month >= 0 else 0.0
+
+        waste_cost_per_ton = waste_rate * raw_material_cost_per_ton
+        maintenance_cost_per_ton = maintenance_cost_rate * (raw_material_cost_per_ton + electricity_cost_per_ton + steam_cost_per_ton)
+        packaging_logistics_per_ton = packaging_logistics_rate * (raw_material_cost_per_ton + electricity_cost_per_ton)
+
+        unit_cost = (
+            raw_material_cost_per_ton + electricity_cost_per_ton + steam_cost_per_ton +
+            labor_cost_per_ton + depreciation_cost_per_ton + other_overhead_per_ton +
+            waste_cost_per_ton + maintenance_cost_per_ton + packaging_logistics_per_ton
+        )
+
+        monthly_total_cost = unit_cost * monthly_output_ton
+
+        def _calc_unit_cost(
+            pta_price: float,
+            meg_price: float,
+            elec_price: float,
+            stm_price: float,
+            yield_val: float,
+            waste_val: float
+        ) -> float:
+            out_ton = capacity_tpd * days_per_month * max(min(yield_val, 1.0), 0.0001)
+            rm_cost = (
+                pta_consumption_t_per_ton * pta_price +
+                meg_consumption_t_per_ton * meg_price
+            )
+            elec_cost = electricity_kwh_per_ton * elec_price
+            stm_cost = steam_ton_per_ton * stm_price
+            labor_pt = (lines_count * labor_cost_rmb_per_month_per_line) / out_ton
+            dep_pt = depreciation_rmb_per_month / out_ton if depreciation_rmb_per_month >= 0 else 0.0
+            other_pt = other_overhead_rmb_per_month / out_ton if other_overhead_rmb_per_month >= 0 else 0.0
+            waste_pt = waste_val * rm_cost
+            maint_pt = maintenance_cost_rate * (rm_cost + elec_cost + stm_cost)
+            pack_pt = packaging_logistics_rate * (rm_cost + elec_cost)
+            return rm_cost + elec_cost + stm_cost + labor_pt + dep_pt + other_pt + waste_pt + maint_pt + pack_pt
+
+        s = max(sensitivity_pct, 0)
+        sensitivity = {
+            "pta_price_up": round(_calc_unit_cost(pta_price_rmb_per_ton * (1 + s), meg_price_rmb_per_ton, electricity_price_rmb_per_kwh, steam_price_rmb_per_ton, yield_rate, waste_rate), 2),
+            "pta_price_down": round(_calc_unit_cost(pta_price_rmb_per_ton * (1 - s), meg_price_rmb_per_ton, electricity_price_rmb_per_kwh, steam_price_rmb_per_ton, yield_rate, waste_rate), 2),
+            "meg_price_up": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton * (1 + s), electricity_price_rmb_per_kwh, steam_price_rmb_per_ton, yield_rate, waste_rate), 2),
+            "meg_price_down": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton * (1 - s), electricity_price_rmb_per_kwh, steam_price_rmb_per_ton, yield_rate, waste_rate), 2),
+            "electricity_price_up": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton, electricity_price_rmb_per_kwh * (1 + s), steam_price_rmb_per_ton, yield_rate, waste_rate), 2),
+            "electricity_price_down": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton, electricity_price_rmb_per_kwh * (1 - s), steam_price_rmb_per_ton, yield_rate, waste_rate), 2),
+            "steam_price_up": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton, electricity_price_rmb_per_kwh, steam_price_rmb_per_ton * (1 + s), yield_rate, waste_rate), 2),
+            "steam_price_down": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton, electricity_price_rmb_per_kwh, steam_price_rmb_per_ton * (1 - s), yield_rate, waste_rate), 2),
+            "yield_up": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton, electricity_price_rmb_per_kwh, steam_price_rmb_per_ton, min(yield_rate * (1 + s), 1.0), waste_rate), 2),
+            "yield_down": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton, electricity_price_rmb_per_kwh, steam_price_rmb_per_ton, max(yield_rate * (1 - s), 0.0001), waste_rate), 2),
+            "waste_up": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton, electricity_price_rmb_per_kwh, steam_price_rmb_per_ton, yield_rate, min(waste_rate * (1 + s), 0.99)), 2),
+            "waste_down": round(_calc_unit_cost(pta_price_rmb_per_ton, meg_price_rmb_per_ton, electricity_price_rmb_per_kwh, steam_price_rmb_per_ton, yield_rate, max(waste_rate * (1 - s), 0.0)), 2)
+        }
+
+        result = {
+            "status": "success",
+            "product_type": product_type,
+            "unit_cost_rmb_per_ton": round(unit_cost, 2),
+            "monthly_output_ton": round(monthly_output_ton, 2),
+            "monthly_total_cost_rmb": round(monthly_total_cost, 2),
+            "cost_breakdown_per_ton": {
+                "raw_material": round(raw_material_cost_per_ton, 2),
+                "electricity": round(electricity_cost_per_ton, 2),
+                "steam": round(steam_cost_per_ton, 2),
+                "labor": round(labor_cost_per_ton, 2),
+                "depreciation": round(depreciation_cost_per_ton, 2),
+                "other_overhead": round(other_overhead_per_ton, 2),
+                "waste": round(waste_cost_per_ton, 2),
+                "maintenance": round(maintenance_cost_per_ton, 2),
+                "packaging_logistics": round(packaging_logistics_per_ton, 2)
+            },
+            "assumptions": {
+                "pta_consumption_t_per_ton": pta_consumption_t_per_ton,
+                "meg_consumption_t_per_ton": meg_consumption_t_per_ton,
+                "electricity_kwh_per_ton": electricity_kwh_per_ton,
+                "steam_ton_per_ton": steam_ton_per_ton,
+                "electricity_price_rmb_per_kwh": electricity_price_rmb_per_kwh,
+                "steam_price_rmb_per_ton": steam_price_rmb_per_ton,
+                "maintenance_cost_rate": maintenance_cost_rate,
+                "packaging_logistics_rate": packaging_logistics_rate,
+                "labor_cost_rmb_per_month_per_line": labor_cost_rmb_per_month_per_line,
+                "lines_count": lines_count,
+                "depreciation_rmb_per_month": depreciation_rmb_per_month,
+                "other_overhead_rmb_per_month": other_overhead_rmb_per_month,
+                "yield_rate": yield_rate,
+                "waste_rate": waste_rate,
+                "capacity_tpd": capacity_tpd,
+                "days_per_month": days_per_month
+            },
+            "sensitivity_analysis": {
+                "sensitivity_pct": s,
+                "scenarios_unit_cost_rmb_per_ton": sensitivity
+            },
+            "calculated_at": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        }
+
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error(f"化纤单位成本核算失败: {e}")
+        return json.dumps({
+            "status": "error",
+            "message": f"化纤单位成本核算失败: {str(e)}"
+        }, ensure_ascii=False, indent=2)
+
 # @mcp.tool()  # 工具3已停用 - 保留代码但不注册为MCP工具
 def generate_analysis_data(
     cost_prediction_json: str,
@@ -1180,9 +1496,8 @@ def generate_analysis_data(
 # 启动服务器
 if __name__ == "__main__":
     logger.info(f"启动 {TOOL_NAME}")
-    logger.info("🎯 核心功能: Lasso回归成本预测 + 动态AHP多准则风险评估")
-    logger.info("🤖 集成AI专家系统，实现智能化项目风险评估")
-    logger.info("📊 支持7大风险维度的层次分析法(AHP)评估")
+    logger.info("🎯 核心功能: 化纤单位成本核算 + 敏感性分析")
+    logger.info("📊 以明确工艺与资源参数为基础，稳健计算成本")
     
     # 初始化预测器
     init_predictor()

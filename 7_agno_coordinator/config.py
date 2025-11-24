@@ -40,7 +40,7 @@ class SystemConfig:
     """系统运行配置"""
     
     # 基础配置
-    system_name: str = "智水信息AI智慧管理系统"
+    system_name: str = "捷晟化纤AI智慧信息系统"
     version: str = "1.0.0"
     environment: str = "development"  # development, production
     
@@ -96,7 +96,7 @@ class AgentConfig:
                 "include_forecasting": True,
                 "risk_assessment_level": "detailed",
                 "benchmark_comparison": True,
-                "industry_context": "电力水利行业"
+                "industry_context": "化纤制造与纺织行业"
             }
         
         # 成本分析Agent配置
@@ -241,8 +241,8 @@ class BusinessConfig:
     """业务相关配置"""
     
     # 公司信息
-    company_name: str = "四川智水信息技术有限公司"
-    industry: str = "电力水利行业解决方案"
+    company_name: str = "张家港市捷晟化纤有限公司"
+    industry: str = "化纤制造与纺织行业解决方案"
     business_focus: List[str] = None
     
     # 分析重点

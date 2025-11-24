@@ -58,7 +58,7 @@ from pathlib import Path
 # ================================
 # 1. 配置财务分析工具
 # ================================
-TOOL_NAME = "智水信息智能财务分析服务"
+TOOL_NAME = "捷晟智能财务分析服务"
 
 # 设置日志
 logging.basicConfig(level=logging.INFO)
@@ -561,16 +561,16 @@ def predict_cash_flow(historical_data: str, periods: int = 3, data_type: str = "
         return f"❌ 执行失败: {str(e)}"
 
 @mcp.tool()
-def financial_qa_assistant(question: str, industry: str = "general") -> str:
+def financial_qa_assistant(question: str, industry: str = "chemical_fiber") -> str:
     """
     工具2：智能财务问答助手
     
-    专门针对电力、水利、IT信息化行业的财务问题提供专业咨询，
+    专门针对化纤制造与纺织行业的财务问题提供专业咨询，
     集成行业特色财务知识，输出结构化的财务分析答案。
     
     Args:
         question (str): 财务相关问题
-        industry (str): 行业类型，可选值：'power'(电力)、'water'(水利)、'it'(IT信息化)、'general'(通用)
+        industry (str): 行业类型，可选值：'chemical_fiber'(化纤制造)、'textile'(纺织)、'power'(电力)、'water'(水利)、'it'(IT信息化)、'general'(通用)
         
     Returns:
         str: 结构化的财务分析答案
@@ -582,6 +582,39 @@ def financial_qa_assistant(question: str, industry: str = "general") -> str:
         
         # 行业财务知识库
         industry_knowledge = {
+            "chemical_fiber": {
+                "name": "化纤制造与纺织行业",
+                "key_metrics": [
+                    "产能(t/天)", "良率(%)", "废丝率(%)", "吨丝电耗(kWh/t)", "蒸汽消耗(t/h)",
+                    "PTA价格", "MEG价格", "设备开机率(%)", "订单交付周期(天)", "单位生产成本(元/t)"
+                ],
+                "cost_structure": {
+                    "原料成本(PTA/MEG)": "占总成本40-60%，受原料价格波动影响显著",
+                    "能源成本": "占总成本10-20%，主要为电力与蒸汽消耗",
+                    "人工成本": "占总成本5-10%，包括一线生产与质检人员",
+                    "设备折旧": "占总成本8-12%，生产线与配套设备折旧",
+                    "维护费用": "占总成本3-5%，设备保养与备件更换",
+                    "包装运输": "占总成本3-6%，成品包装与物流费用"
+                },
+                "financial_risks": [
+                    "PTA/MEG原料价格波动风险",
+                    "订单需求波动与产能匹配风险",
+                    "能耗费用上涨风险",
+                    "环保合规与排放治理成本压力",
+                    "设备故障与停机损失风险",
+                    "汇率波动对出口业务的影响"
+                ],
+                "kpi_indicators": {
+                    "吨丝电耗(kWh/t)": "反映能耗效率，越低越好",
+                    "良率(%)": "合格品占比，反映产品质量与工艺稳定性",
+                    "废丝率(%)": "生产过程损耗指标，需持续优化",
+                    "产能利用率(%)": "产线负荷与开机率的综合体现",
+                    "订单交付周期(天)": "订单履约效率，影响客户满意度",
+                    "单位生产成本(元/t)": "综合成本指标，用于毛利分析",
+                    "人均产量(t/人·月)": "人员效率指标",
+                    "设备开机率(%)": "设备利用程度，反映产线稳定性"
+                }
+            },
             "power": {
                 "name": "电力行业",
                 "key_metrics": ["发电量", "上网电价", "煤炭成本", "设备折旧", "环保投入", "输配电损耗"],
@@ -683,7 +716,9 @@ def financial_qa_assistant(question: str, industry: str = "general") -> str:
         
         # 自动识别行业类型（如果未指定）
         if industry == "general":
-            if any(keyword in question_lower for keyword in ["电力", "发电", "电站", "火电", "水电", "新能源", "电网"]):
+            if any(keyword in question_lower for keyword in ["化纤", "纺织", "涤纶", "长丝", "短纤", "POY", "FDY", "DTY", "PTA", "MEG", "拉丝", "纤维"]):
+                industry = "chemical_fiber"
+            elif any(keyword in question_lower for keyword in ["电力", "发电", "电站", "火电", "水电", "新能源", "电网"]):
                 industry = "power"
             elif any(keyword in question_lower for keyword in ["水利", "供水", "水务", "大坝", "灌区", "水文", "水资源"]):
                 industry = "water"
@@ -765,9 +800,12 @@ def financial_qa_assistant(question: str, industry: str = "general") -> str:
             if industry in industry_knowledge:
                 result["行业特色分析"] = {
                     "行业特点": industry_info.get("characteristics", []),
-                    "现金流特征": "水利工程项目具有投资大、周期长、回收慢的特点" if industry == "water" else 
-                                  "电力项目现金流相对稳定，但初期投资巨大" if industry == "power" else
-                                  "IT项目现金流波动较大，需要精细化管理" if industry == "it" else "通用现金流管理"
+                    "现金流特征": (
+                        "化纤企业现金流受原料价格与订单周期影响波动显著" if industry == "chemical_fiber" else
+                        "水利工程项目具有投资大、周期长、回收慢的特点" if industry == "water" else 
+                        "电力项目现金流相对稳定，但初期投资巨大" if industry == "power" else
+                        "IT项目现金流波动较大，需要精细化管理" if industry == "it" else "通用现金流管理"
+                    )
                 }
             
         elif question_type == "profitability":
@@ -788,9 +826,12 @@ def financial_qa_assistant(question: str, industry: str = "general") -> str:
             if industry in industry_knowledge:
                 result["行业特色分析"] = {
                     "行业特点": industry_info.get("characteristics", []),
-                    "盈利特征": "水利项目投资回收期长，但收益稳定" if industry == "water" else 
-                                "电力项目盈利相对稳定，受政策影响较大" if industry == "power" else
-                                "IT项目盈利波动大，但增长潜力巨大" if industry == "it" else "通用盈利分析",
+                    "盈利特征": (
+                        "化纤企业盈利受原料价格、能耗与良率影响显著" if industry == "chemical_fiber" else
+                        "水利项目投资回收期长，但收益稳定" if industry == "water" else 
+                        "电力项目盈利相对稳定，受政策影响较大" if industry == "power" else
+                        "IT项目盈利波动大，但增长潜力巨大" if industry == "it" else "通用盈利分析"
+                    ),
                     "关键指标": industry_info.get("kpi_indicators", {})
                 }
             

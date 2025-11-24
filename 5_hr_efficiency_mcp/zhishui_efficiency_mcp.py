@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-智水人员效能管理服务
+捷晟人员效能管理服务
 专为水利电力企业设计的员工效能评估与报告生成工具
 
 使用步骤：
@@ -22,7 +22,7 @@ from typing import Dict, List, Any, Union
 # ================================
 # 1. 配置你的工具
 # ================================
-TOOL_NAME = "智水人员效能管理服务"  # 工具名称
+TOOL_NAME = "捷晟人员效能管理服务"  # 工具名称
 
 # 设置日志
 logging.basicConfig(level=logging.INFO)

@@ -4,7 +4,7 @@
 """
 ============================================================================
 文件：service_manager.py
-功能：四川智水AI智慧管理解决方案 - 服务管理器
+功能：捷晟化纤AI智慧信息系统 - 服务管理器
 技术：自动监控、重启断开的服务，解决内存不足导致的服务中断问题
 ============================================================================
 
@@ -163,8 +163,8 @@ class ServiceManager:
     
     def print_status_report(self):
         """打印服务状态报告"""
-        print("\n" + "="*60)
-        print(f"📊 四川智水AI服务状态报告 - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"\n" + "="*60)
+        print(f"📊 捷晟化纤AI服务状态报告 - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print("="*60)
         
         status, healthy_count = self.get_service_status()
@@ -243,7 +243,7 @@ class ServiceManager:
 def main():
     """主函数"""
     print("="*60)
-    print("🎯 四川智水AI智慧管理解决方案 - 服务管理器")
+    print("🎯 捷晟化纤AI智慧信息系统 - 服务管理器")
     print("="*60)
     print("功能：自动监控和重启AI服务，解决内存不足导致的服务中断问题")
     print("操作：按 Ctrl+C 停止所有服务并退出")

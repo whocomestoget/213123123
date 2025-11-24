@@ -1,15 +1,15 @@
-# 智水AI智慧管理解决方案
+# 捷晟化纤AI智慧信息系统
 
 <div align="center">
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.28+-red.svg)](https://streamlit.io/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-CC0-lightgrey.svg)](LICENSE)
 
 **🏢 企业级多智能体AI管理系统**
 
-**💡 专为电力和水利行业打造的智慧管理解决方案**
+**💡 专为化纤制造与纺织行业打造的智慧管理解决方案**
 
 [English](#english-version) | [中文](#项目简介)
 
@@ -35,12 +35,12 @@
 
 ## 项目简介
 
-智水AI智慧管理解决方案是一个专为电力和水利行业设计的企业级多智能体AI管理系统。系统采用先进的MCP（Model Context Protocol）架构，通过多个专业化的AI智能体协同工作，为企业提供全方位的智能分析和决策支持。
+捷晟化纤AI智慧信息系统是一个专为化纤制造与纺织行业设计的企业级多智能体AI管理系统。系统采用先进的MCP（Model Context Protocol）架构，通过多个专业化的AI智能体协同工作，为企业提供全方位的智能分析和决策支持。
 
 ### 🎯 项目特色
 
 - **🏗️ 模块化架构**：基于MCP协议的多智能体协作架构
-- **🔧 行业定制**：专门针对电力和水利行业的业务场景优化
+- **🔧 行业定制**：专门针对化纤制造与纺织行业的业务场景优化
 - **📊 智能分析**：集成财务分析、成本预测、知识管理、效能评估等多维度AI能力
 - **🎨 可视化界面**：现代化的Streamlit仪表板，支持拖拽式操作
 - **⚡ 高性能**：采用异步处理和并行计算，确保系统响应速度

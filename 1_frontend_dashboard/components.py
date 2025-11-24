@@ -465,23 +465,32 @@ def project_status_chart(project_data: List[Dict]) -> go.Figure:
 def create_kpi_dashboard(kpi_data: Dict) -> None:
     """创建KPI仪表板"""
     if not kpi_data:
-        # 示例KPI数据
+        # 默认示例KPI数据（化纤行业）
         kpi_data = {
-            "total_revenue": {"value": 12500000, "delta": "+8.5%", "icon": "💰"},
-            "active_projects": {"value": 28, "delta": "+3", "icon": "🚀"},
-            "profit_margin": {"value": "23.5%", "delta": "+2.1%", "icon": "📈"},
-            "customer_satisfaction": {"value": "94.2%", "delta": "+1.8%", "icon": "😊"}
+            "capacity_utilization": {"value": "86.5%", "delta": "+1.3%", "icon": "🏭"},
+            "yield_rate": {"value": "97.2%", "delta": "+0.6%", "icon": "✅"},
+            "unit_energy_kwh_per_ton": {"value": 875, "delta": "-12", "icon": "⚡"},
+            "unit_cost_rmb_per_ton": {"value": 7850, "delta": "-120", "icon": "💸"}
         }
     
     # 创建4列布局
     cols = st.columns(4)
     
-    kpi_configs = [
-        ("总收入", kpi_data.get("total_revenue", {})),
-        ("活跃项目", kpi_data.get("active_projects", {})),
-        ("利润率", kpi_data.get("profit_margin", {})),
-        ("客户满意度", kpi_data.get("customer_satisfaction", {}))
-    ]
+    # 根据数据键选择展示的KPI集合
+    if "capacity_utilization" in kpi_data:
+        kpi_configs = [
+            ("产能利用率", kpi_data.get("capacity_utilization", {})),
+            ("良率", kpi_data.get("yield_rate", {})),
+            ("吨丝电耗(kWh/t)", kpi_data.get("unit_energy_kwh_per_ton", {})),
+            ("单位生产成本(元/t)", kpi_data.get("unit_cost_rmb_per_ton", {}))
+        ]
+    else:
+        kpi_configs = [
+            ("总收入", kpi_data.get("total_revenue", {})),
+            ("活跃项目", kpi_data.get("active_projects", {})),
+            ("利润率", kpi_data.get("profit_margin", {})),
+            ("客户满意度", kpi_data.get("customer_satisfaction", {}))
+        ]
     
     for i, (title, data) in enumerate(kpi_configs):
         with cols[i]:
@@ -489,8 +498,8 @@ def create_kpi_dashboard(kpi_data: Dict) -> None:
             delta = data.get("delta", "")
             icon = data.get("icon", "📊")
             
-            # 格式化数值
-            if isinstance(value, (int, float)) and "revenue" in title.lower():
+            # 格式化货币
+            if "成本" in title and isinstance(value, (int, float)):
                 value = format_currency(value)
             
             apple_metric_card(title, value, delta, icon)

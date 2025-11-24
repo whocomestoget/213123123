@@ -76,13 +76,13 @@ def dashboard_page():
             font-weight: 700;
             font-size: 36px;
             margin: 0;
-        ">🏢 系统核心功能</h1>
+        ">🏭 生产运营看板</h1>
         <p style="
             color: white;
             font-size: 18px;
             margin: 8px 0 0 0;
             opacity: 0.9;
-        ">AI驱动的项目信息整合与智能决策支持系统</p>
+        ">化纤生产运营KPI与智能分析</p>
     </div>
     """, unsafe_allow_html=True)
     
@@ -94,7 +94,7 @@ def dashboard_page():
     service_status_indicator(services_status)
     
     # KPI仪表板
-    st.markdown("### 📊 关键指标概览")
+    st.markdown("### 📊 化纤生产关键指标")
     
     # 获取KPI数据 - 使用基础工具调用
     kpi_result = _call_basic_tool(
@@ -108,10 +108,10 @@ def dashboard_page():
     else:
         # 使用模拟数据
         kpi_data = {
-            "total_revenue": {"value": 12500000, "delta": "+8.5%", "icon": "💰"},
-            "active_projects": {"value": 28, "delta": "+3", "icon": "🚀"},
-            "profit_margin": {"value": "23.5%", "delta": "+2.1%", "icon": "📈"},
-            "customer_satisfaction": {"value": "94.2%", "delta": "+1.8%", "icon": "😊"}
+            "capacity_utilization": {"value": "86.5%", "delta": "+1.3%", "icon": "🏭"},
+            "yield_rate": {"value": "97.2%", "delta": "+0.6%", "icon": "✅"},
+            "unit_energy_kwh_per_ton": {"value": 875, "delta": "-12", "icon": "⚡"},
+            "unit_cost_rmb_per_ton": {"value": 7850, "delta": "-120", "icon": "💸"}
         }
     
     create_kpi_dashboard(kpi_data)
@@ -138,7 +138,7 @@ def dashboard_page():
         st.plotly_chart(fig, use_container_width=True)
     
     with col2:
-        st.markdown("### 🚀 项目状态分析")
+        st.markdown("### 🚚 订单与生产状态分析")
         
         # 使用基础工具调用获取项目数据
         project_result = _call_basic_tool(
@@ -183,14 +183,14 @@ def dashboard_page():
             st.rerun()
     
     # 最近活动
-    st.markdown("### 📋 最近活动")
+    st.markdown("### 📋 最近生产活动")
     
     recent_activities = [
-        {"时间": "2024-01-15 14:30", "活动": "新增项目：智慧水利监测系统", "状态": "✅ 完成"},
-        {"时间": "2024-01-15 13:45", "活动": "财务报告生成", "状态": "✅ 完成"},
-        {"时间": "2024-01-15 12:20", "活动": "成本分析更新", "状态": "🔄 进行中"},
-        {"时间": "2024-01-15 11:15", "活动": "运维知识库同步", "状态": "✅ 完成"},
-        {"时间": "2024-01-15 10:30", "活动": "智能体协作任务", "状态": "⏳ 等待中"}
+        {"时间": "2025-11-24 14:30", "活动": "纺丝产线良率优化完成", "状态": "✅ 完成"},
+        {"时间": "2025-11-24 13:45", "活动": "本月能耗分析报告生成", "状态": "✅ 完成"},
+        {"时间": "2025-11-24 12:20", "活动": "单位生产成本监控更新", "状态": "🔄 进行中"},
+        {"时间": "2025-11-24 11:15", "活动": "运维知识库新增加弹机维护文档", "状态": "✅ 完成"},
+        {"时间": "2025-11-24 10:30", "活动": "订单交付周期监控任务", "状态": "⏳ 等待中"}
     ]
     
     activities_df = pd.DataFrame(recent_activities)

@@ -27,7 +27,7 @@ APP_CONFIG = {
     "name": "系统核心功能",
     "version": "1.0.0",
     "description": "AI驱动的项目信息整合与智能决策支持系统",
-    "company": "四川智水信息技术有限公司",
+    "company": "张家港市捷晟化纤有限公司",
     "icon": "未命名的设计.png"
 }
 
@@ -40,7 +40,7 @@ PAGE_CONFIG = {
     "menu_items": {
         'Get Help': 'https://www.zhishui.com/help',
         'Report a bug': 'https://www.zhishui.com/bug',
-        'About': '四川智水AI智慧管理解决方案 v1.0.0'
+        'About': '捷晟化纤AI智慧信息系统 v1.0.0'
     }
 }
 

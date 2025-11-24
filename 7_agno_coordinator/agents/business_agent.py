@@ -176,7 +176,7 @@ class BusinessAgent(BaseAgent):
             response = client.chat.completions.create(
                 model=AI_CONFIG.get("model", ""),
                 messages=[
-                    {"role": "system", "content": "你是智水信息技术有限公司的专业AI分析助手，专注于电力和水利行业的智慧管理解决方案。请提供专业、准确、实用的分析建议。"},
+                    {"role": "system", "content": "你是张家港市捷晟化纤有限公司的专业AI分析助手，专注于化纤制造与纺织行业的智慧管理解决方案。请提供专业、准确、实用的分析建议。"},
                     {"role": "user", "content": prompt}
                 ],
                 temperature=kwargs.get("temperature", AI_CONFIG.get("temperature", 0.7)),
