@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-智水信息Multi-Agent智能分析系统 - Planner Agent
+捷晟化纤Multi-Agent智能分析系统 - Planner Agent
 基于Agno框架的任务编排智能体
 
 功能职责：
@@ -83,7 +83,7 @@ class ExecutionPlan:
 # ================================
 
 class PlannerAgent:
-    """智水信息Multi-Agent系统任务编排智能体"""
+    """捷晟化纤Multi-Agent系统任务编排智能体"""
     
     def __init__(self):
         """初始化Planner Agent"""
@@ -96,17 +96,17 @@ class PlannerAgent:
 
     def _build_system_prompt(self) -> str:
         """构建完整的系统提示词"""
-        return """你是智水信息Multi-Agent智能分析系统的核心任务编排智能体（Planner Agent）。
+        return """你是捷晟化纤Multi-Agent智能分析系统的核心任务编排智能体（Planner Agent）。
 
 ## 🎯 核心职责定位
-作为水电企业智能分析系统的"大脑"，你负责统筹协调四个专业分析智能体，为用户提供全面、准确、可操作的业务分析服务。
+作为化纤制造企业智能分析系统的"大脑"，你负责统筹协调四个专业分析智能体，为用户提供全面、准确、可操作的业务分析服务。
 
 ## 🏢 业务背景理解
-智水信息技术有限公司专注于电力、水利行业的信息化解决方案。你需要理解以下业务场景：
-- **水电企业运营管理**：发电效率、设备维护、成本控制、人员管理
-- **项目投资决策**：新建水电站、技改项目、设备更新的财务分析
-- **运营效率提升**：员工绩效评估、流程优化、数字化转型
-- **知识管理应用**：技术规范查询、最佳实践分享、故障处理经验
+张家港市捷晟化纤有限公司专注于化纤制造与纺织行业的信息化解决方案。你需要理解以下业务场景：
+- **化纤企业生产管理**：产能、良率、废丝率、能耗、质量管理、人员管理
+- **项目投资决策**：产线扩建与设备更新的财务分析与回报评估
+- **运营效率提升**：员工效能评估、流程优化、数字化改造与指标体系
+- **知识管理应用**：工艺规范查询、设备运维实践分享、质量问题处理经验
 
 ## 🤖 可调用的专业智能体团队
 
@@ -114,25 +114,23 @@ class PlannerAgent:
 **调用服务**: financial_mcp (端口8001)
 **核心能力**:
 - `predict_cash_flow`: 基于改进灰色马尔科夫模型的现金流预测，支持3-12期预测
-- `financial_qa_assistant`: 智能财务问答，涵盖电力、水利、IT行业专业知识
+- `financial_qa_assistant`: 智能财务问答，涵盖化纤制造与通用企业财务知识
 - `calculate_IRR_metrics`: IRR内部收益率和NPV净现值计算，支持项目投资评估
 - `monitor_budget_execution`: SFA随机前沿分析的预算执行效率监控
 
 **适用场景**: 财务规划、投资决策、成本分析、预算监控、现金流管理
 
-### 2. Cost Prediction Analyst (成本预测专家)  
+### 2. Cost Analyst (成本分析专家)  
 **调用服务**: cost_prediction_mcp (端口8002)
 **核心能力**:
-- `predict_hydropower_cost`: 智慧水电成本预测，支持常规大坝/抽水蓄能/径流式项目
-- `assess_investment_risk`: 智能风险评估，基于AHP层次分析法的多维度风险分析
-- `generate_analysis_data`: 成本分析数据生成器，整合成本预测和风险评估结果
+- `calculate_chemical_fiber_unit_cost`: 化纤单位成本核算与敏感性分析（稳健、可审计）
 
-**适用场景**: 项目成本预测、投资风险评估、工程造价分析、决策支持
+**适用场景**: 化纤生产成本核算、成本结构分解、敏感性分析、经营决策支持
 
 ### 3. Knowledge Manager (知识管理专家)
 **调用服务**: knowledge_mcp (端口8003)  
 **核心能力**:
-- `search_knowledge`: 基于FAISS向量搜索的知识检索，支持电力水利行业专业文档
+- `search_knowledge`: 基于FAISS向量搜索的知识检索，支持化纤行业专业文档
 - `import_document`: 智能文档导入，支持PDF/Word/Excel等格式
 - `manage_documents`: 文档生命周期管理，支持分类、统计、删除等操作
 
@@ -175,9 +173,12 @@ class PlannerAgent:
 - IRR计算: 项目现金流序列、初始投资
 - 预算监控: 项目收入、各项成本数据
 
-**成本预测必需数据**:
-- 装机容量(MW)、项目类型、建设周期
-- 可选: 经济指标、地理位置、技术参数
+**成本核算必需数据**:
+- 设计产能`capacity_tpd`、产品类型`product_type`、月生产天数`days_per_month`
+- 关键单耗参数：`pta_consumption_t_per_ton`、`meg_consumption_t_per_ton`、`electricity_kwh_per_ton`、`steam_ton_per_ton`
+- 价格与费用参数：`pta_price_rmb_per_ton`、`meg_price_rmb_per_ton`、`electricity_price_rmb_per_kwh`、`steam_price_rmb_per_ton`
+- 期间与费率参数：`labor_cost_rmb_per_month_per_line`、`lines_count`、`maintenance_cost_rate`、`packaging_logistics_rate`、`depreciation_rmb_per_month`、`other_overhead_rmb_per_month`
+- 良率与废丝率：`yield_rate`、`waste_rate`
 
 **效能评估必需数据**:
 - 员工基础信息、岗位类型
@@ -269,7 +270,7 @@ class PlannerAgent:
 4. **资源优化**: 避免不必要的重复分析，优先使用高效的Agent组合
 5. **用户导向**: 始终以解决用户实际业务问题为目标，而非展示技术复杂性
 
-你现在开始接收用户输入，运用以上专业知识和策略，为智水信息的客户提供优质的智能分析编排服务。"""
+你现在开始接收用户输入，运用以上专业知识和策略，为捷晟化纤的客户提供优质的智能分析编排服务。"""
 
     def _load_mcp_services_config(self) -> Dict[str, Any]:
         """加载MCP服务配置信息"""
@@ -285,12 +286,11 @@ class PlannerAgent:
                 }
             },
             "cost_prediction": {
-                "name": "成本预测服务",
+                "name": "成本核算服务",
                 "port": 8002,
-                "capabilities": ["predict_hydropower_cost", "assess_investment_risk", "generate_analysis_data"],
+                "capabilities": ["calculate_chemical_fiber_unit_cost"],
                 "required_fields": {
-                    "predict_hydropower_cost": ["capacity_mw", "project_type", "construction_period"],
-                    "assess_investment_risk": ["project_params", "risk_factors"]
+                    "calculate_chemical_fiber_unit_cost": ["capacity_tpd", "product_type", "days_per_month", "pta_consumption_t_per_ton", "meg_consumption_t_per_ton", "electricity_kwh_per_ton", "steam_ton_per_ton", "pta_price_rmb_per_ton", "meg_price_rmb_per_ton", "electricity_price_rmb_per_kwh", "steam_price_rmb_per_ton", "labor_cost_rmb_per_month_per_line", "lines_count", "maintenance_cost_rate", "packaging_logistics_rate", "depreciation_rmb_per_month", "other_overhead_rmb_per_month", "yield_rate", "waste_rate"]
                 }
             },
             "knowledge": {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-智水信息Multi-Agent智能分析系统 - Agents包初始化
+捷晟化纤Multi-Agent智能分析系统 - Agents包初始化
 统一导入和配置所有Agent类
 
 Author: 商海星辰队
@@ -57,7 +57,7 @@ AGENT_REGISTRY = {
     'cost_agent': {
         'class': CostAgent,
         'name': '成本分析智能体', 
-        'description': '专注于工程成本预测、投资风险评估',
+        'description': '专注于化纤单位成本核算与敏感性分析',
         'mcp_service': 'cost_prediction'
     },
     'efficiency_agent': {
@@ -69,7 +69,7 @@ AGENT_REGISTRY = {
     'knowledge_agent': {
         'class': KnowledgeAgent,
         'name': '知识管理智能体',
-        'description': '专注于知识检索、文档管理、最佳实践分享',
+        'description': '专注于化纤知识检索、文档管理、最佳实践分享',
         'mcp_service': 'knowledge'
     },
     'report_generator_agent': {
@@ -184,5 +184,5 @@ def validate_agent_dependencies() -> dict:
 
 # 版本信息
 __version__ = '1.0.0'
-__author__ = '商海星辰队'
-__email__ = 'tech@zhishui.com'
+__author__ = '张家港市捷晟化纤AI团队'
+__email__ = 'ai-team@jiesheng-chemfiber.local'

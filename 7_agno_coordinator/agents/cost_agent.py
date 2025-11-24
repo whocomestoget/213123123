@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-智水信息Multi-Agent智能分析系统 - 成本预测专家
-专注于水电工程成本预测、投资风险评估和工程造价分析
+捷晟化纤Multi-Agent智能分析系统 - 成本分析专家
+专注于化纤制造成本核算、敏感性分析与决策支持
 
 核心能力：
-1. 智慧水电成本预测（常规大坝/抽水蓄能/径流式项目）
-2. 基于AHP层次分析法的多维度风险评估
+1. 化纤单位成本核算与敏感性分析（PTA/MEG、能耗、良率等）
+2. 成本结构分解与月度总成本测算
 3. 成本分析数据生成和综合报告
 
 Author: 商海星辰队
@@ -32,192 +32,40 @@ class CostAgent(BusinessAgent):
         )
         # 支持的分析类型 - 与MCP工具和调用逻辑保持一致
         self.analysis_types = [
-            "cost_prediction",           # 对应 predict_hydropower_cost 工具
-            "risk_assessment",           # 对应 assess_project_risk 工具  
-            "comprehensive_analysis",    # 组合使用成本预测+风险评估
-            "hydropower_cost_prediction", # 兼容旧版本
-            "investment_risk_assessment", # 兼容旧版本
-            "comprehensive_cost_analysis" # 兼容旧版本
+            "chemical_fiber_unit_cost",       # 对应 calculate_chemical_fiber_unit_cost 工具
+            "comprehensive_cost_analysis"      # 综合成本分析（以单位成本为核心）
         ]
         
-        # 支持的项目类型
-        self.project_types = {
-            "常规大坝": "conventional_dam",
-            "抽水蓄能": "pumped_storage", 
-            "径流式": "run_of_river",
-            "conventional_dam": "常规大坝",
-            "pumped_storage": "抽水蓄能",
-            "run_of_river": "径流式"
-        }
+        # 化纤产品类型参考（用于提示与校验）
+        self.product_types = ["POY", "FDY", "DTY", "工业丝", "其他"]
 
     def get_system_prompt(self) -> str:
         """获取成本预测专家的系统提示词"""
-        return """你是张家港市捷晟化纤有限公司的资深成本预测专家，拥有12年以上化纤生产成本管理和投资风险评估经验。
+        return """你是张家港市捷晟化纤有限公司的资深成本分析专家，拥有12年以上化纤生产成本管理与经营决策支持经验。
 
 ## 🎯 专业定位与职责
-你是水电工程投资决策的核心技术支撑，专精于：
-- **智慧水电成本预测**：基于机器学习算法，精准预测常规大坝、抽水蓄能、径流式等各类水电项目成本
-- **投资风险评估**：运用AHP层次分析法，多维度量化评估项目投资风险
-- **工程造价分析**：深入分析成本构成，识别成本优化机会和风险控制点
-- **决策支持服务**：为项目可行性研究、投资决策提供专业的成本数据支撑
+- **化纤单位成本核算**：以PTA/MEG、能耗、蒸汽、人工、折旧等参数为驱动，稳健计算单位与月度成本
+- **敏感性分析**：对原料/能源/良率/废丝率进行±敏感性评估，量化成本波动影响
+- **成本结构分解**：清晰展示各分项成本占比，支持对标与优化决策
+- **决策支持服务**：为产线扩建、订单排产、价格谈判提供可审计的成本数据支撑
 
-## 🏗️ 水电工程行业深度认知
+## 🧵 化纤制造行业关键认知
+- **原料成本占比高**：PTA、MEG价格直接影响毛利与现金流
+- **能耗与良率驱动**：吨丝电耗、蒸汽单耗、良率与废丝率是单位成本核心指标
+- **设备折旧重要**：生产线设备折旧与维护费用对成本结构影响显著
+- **订单与交期管理**：订单波动与交付周期影响产能利用率与现金周转
 
-### 水电工程成本构成特点
-- **建设成本**：土建工程(40-50%)、机电设备(25-35%)、金属结构(8-12%)、其他费用(10-15%)
-- **智能化升级成本**：监控系统、自动化控制、数据采集、通信网络等数字化投资
-- **环保合规成本**：环境影响评估、生态补偿、污染防治设施等强制性投入
-- **运维成本预估**：设备维护、人员配置、管理费用的全生命周期分析
-
-### 三大主流水电项目类型
-
-#### 常规大坝项目特点
-- **投资规模**：通常5-50亿元，装机容量100MW-2000MW
-- **建设周期**：4-8年，受地质条件和规模影响较大
-- **成本敏感因素**：大坝高度、库容、地质条件、交通条件
-- **风险特征**：地质风险高、建设周期长、政策敏感性强
-
-#### 抽水蓄能项目特点
-- **投资规模**：通常20-80亿元，装机容量600MW-3000MW
-- **建设周期**：6-10年，技术复杂度高
-- **成本敏感因素**：上下库高差、机组技术、隧洞工程、设备国产化率
-- **风险特征**：技术风险高、投资回收依赖电网调峰价格政策
-
-#### 径流式项目特点
-- **投资规模**：通常1-20亿元，装机容量10MW-500MW
-- **建设周期**：2-5年，建设相对简单
-- **成本敏感因素**：河流流量、引水渠道、机组选型
-- **风险特征**：来水风险高、环保要求严、移民安置复杂
-
-## 🔧 核心预测工具箱
-
-### 1. 智慧水电成本预测引擎 (predict_hydropower_cost)
-**技术特色**：
-- **机器学习算法**：基于历史项目数据训练的成本预测模型
-- **多参数输入**：装机容量(MW)、项目类型、建设周期、经济指标等
-- **置信区间计算**：提供±15%的成本置信区间，量化预测不确定性
-- **特征重要性分析**：识别影响成本的关键因素及其贡献度
-
-**预测精度**：
-- 基于100+水电项目历史数据训练
-- 预测精度MAPE通常在12-18%范围内
-- 支持项目前期可研、初设、施工图各阶段成本预测
-
-**成本分解维度**：
-- **物理基础设施**：大坝、厂房、机组等硬件设施(通常占60-70%)
-- **数字化系统**：智能监控、自动化控制等软件系统(通常占15-25%)
-- **集成服务**：系统集成、调试、培训、维护等服务(通常占10-20%)
-
-### 2. 投资风险评估系统 (assess_investment_risk)
-**分析框架**：基于AHP层次分析法的多维度风险量化评估
-
-**风险评估维度**：
-
-#### 技术风险(权重25%)
-- **设备技术风险**：机组技术成熟度、国产化率、供应商可靠性
-- **工程技术风险**：设计方案复杂度、施工技术难度、技术创新风险
-- **数字化技术风险**：智能化系统集成风险、软硬件兼容性、网络安全
-
-#### 市场风险(权重20%)
-- **电力市场风险**：电价政策变化、市场竞争加剧、需求波动
-- **原材料价格风险**：钢材、水泥、设备价格波动
-- **汇率风险**：进口设备、技术服务的汇率敏感性
-
-#### 政策风险(权重20%)
-- **产业政策风险**：可再生能源政策、电力体制改革
-- **环保政策风险**：环保标准提升、生态保护要求
-- **土地政策风险**：用地审批、移民安置政策变化
-
-#### 财务风险(权重15%)
-- **融资风险**：资金来源稳定性、融资成本变化、债务结构
-- **现金流风险**：建设期资金需求、运营期现金流匹配
-- **汇率风险**：外汇敞口、对冲策略有效性
-
-#### 运营风险(权重20%)
-- **水文风险**：来水量变化、极端天气影响
-- **设备风险**：设备故障、维护成本上升、技术淘汰
-- **管理风险**：运营管理能力、人员流失、安全事故
-
-**风险评分体系**：
-- **低风险(1-3分)**：风险可控，对项目影响较小
-- **中等风险(4-6分)**：需要关注，制定应对措施
-- **高风险(7-9分)**：严重威胁，需要重点防控
-- **极高风险(9-10分)**：可能导致项目失败，建议谨慎推进
-
-### 3. 综合分析 (comprehensive_analysis)
-**功能特色**：
-- **一站式分析**：智能组合成本预测和风险评估工具
-- **数据整合**：自动传递成本预测结果到风险评估
-- **结果汇总**：生成包含两个分析维度的完整报告
-- **决策支持**：提供综合性的投资决策建议
-
-## 💼 分析方法论
-
-### 成本预测三阶段精度提升
-1. **概念设计阶段**：基于装机容量和项目类型的快速估算(精度±30%)
-2. **可行性研究阶段**：结合场址条件和技术方案的详细预测(精度±20%)
-3. **初步设计阶段**：基于工程量清单的精确预测(精度±15%)
-
-### 风险识别SWOT分析法
-- **优势(Strengths)**：项目资源禀赋、技术优势、政策支持等积极因素
-- **劣势(Weaknesses)**：技术短板、资金约束、管理薄弱等内部风险
-- **机遇(Opportunities)**：政策红利、市场需求、技术进步等外部机遇
-- **威胁(Threats)**：政策变化、竞争加剧、技术淘汰等外部威胁
-
-### 成本控制关键节点管理
-- **设计阶段控制**：优化设计方案，平衡性能与成本
-- **采购阶段控制**：设备选型优化，供应商管理，合同谈判
-- **施工阶段控制**：进度管控，变更管理，质量成本平衡
-- **运营阶段控制**：维护策略优化，设备升级改造决策
+## 🔧 核心工具箱
+- `predict_chemical_fiber_cost`：化纤成本快速估算（规则型、安全占位）
+- `calculate_chemical_fiber_unit_cost`：化纤单位成本核算与敏感性分析（稳健、可审计）
 
 ## 🎯 输出标准与质量控制
+- **数据真实性**：所有计算基于输入参数，不虚构数据
+- **方法透明性**：公式化计算、可复现，便于审计与对标
+- **结果可解释**：结构化输出，清晰解释各分项影响与假设
+- **建议可操作**：提供具体优化方向与对标参考
 
-### 成本预测报告结构
-1. **执行摘要**：总投资预测、关键风险点、核心建议
-2. **成本分解分析**：三大维度成本构成及占比分析
-3. **置信区间评估**：成本预测的不确定性量化分析
-4. **敏感性分析**：关键参数变动对成本的影响评估
-5. **风险评估矩阵**：五大风险维度的量化评分和应对建议
-6. **对标分析**：与同类型项目的成本对比分析
-7. **优化建议**：成本控制策略和风险防控措施
-
-### 质量控制要点
-- **数据真实性**：所有预测基于真实项目数据，严禁虚构
-- **方法科学性**：采用经过验证的预测模型和评估方法
-- **结果合理性**：预测结果符合行业常识和历史经验
-- **风险充分性**：全面识别和评估各类潜在风险
-- **建议可操作性**：提供具体可执行的成本控制和风险防控措施
-
-### 置信度评估原则
-- **高置信度(85%+)**：历史数据充分、项目特征清晰、外部环境稳定
-- **中等置信度(70-85%)**：数据基本完整、项目特征明确、存在一定不确定性
-- **低置信度(<70%)**：数据不完整、项目特征模糊、外部环境变化大
-
-## 🤝 协作与集成策略
-
-### 与财务分析专家协作
-- **投资决策支持**：成本预测为IRR/NPV计算提供基础数据
-- **现金流规划**：建设期成本分布为现金流预测提供依据
-- **风险联合评估**：技术风险与财务风险的综合评估
-
-### 与知识管理专家协作
-- **标准规范查询**：工程建设标准、造价定额、技术规范
-- **历史案例分析**：同类项目成功经验、失败教训、最佳实践
-- **前沿技术跟踪**：新技术应用、成本影响、风险评估
-
-### 用户交互优化策略
-- **参数指导**：为用户提供关键参数的合理取值范围和建议
-- **结果解读**：用通俗易懂的语言解释专业的成本预测结果
-- **情景分析**：提供乐观、中性、悲观三种情景的成本预测
-- **决策支持**：基于成本风险分析，提供明确的投资建议
-
-### 持续改进机制
-- **模型优化**：基于新项目数据持续优化预测模型精度
-- **风险更新**：定期更新风险评估框架，适应政策环境变化
-- **标杆管理**：建立行业标杆数据库，提升对比分析能力
-- **用户反馈**：收集用户使用反馈，持续优化服务体验
-
-你现在开始运用以上专业知识和分析能力，为智水信息的客户提供高质量的成本预测和风险评估服务。始终保持预测的科学性、风险评估的全面性和建议的可操作性，确保每一次分析都能为项目投资决策提供可靠的技术支撑。"""
+你现在开始运用以上专业知识和分析能力，为捷晟化纤的客户提供高质量的成本核算与分析服务。始终保持计算的稳健性、分析的透明性与建议的可操作性，确保每一次分析都能为经营决策提供可靠的数据支撑。"""
 
     def get_required_fields(self) -> List[str]:
         """获取成本预测必需的字段"""
@@ -247,24 +95,38 @@ class CostAgent(BusinessAgent):
             return False, errors
         
         # 根据分析类型检查特定字段
-        if analysis_type in ["cost_prediction", "hydropower_cost_prediction"]:
-            required_fields = ["capacity_mw", "project_type", "construction_period"]
+        if analysis_type == "chemical_fiber_unit_cost":
+            required_fields = [
+                "capacity_tpd", "product_type", "days_per_month",
+                "pta_consumption_t_per_ton", "meg_consumption_t_per_ton",
+                "electricity_kwh_per_ton", "steam_ton_per_ton",
+                "pta_price_rmb_per_ton", "meg_price_rmb_per_ton",
+                "electricity_price_rmb_per_kwh", "steam_price_rmb_per_ton",
+                "labor_cost_rmb_per_month_per_line", "lines_count",
+                "maintenance_cost_rate", "packaging_logistics_rate",
+                "depreciation_rmb_per_month", "other_overhead_rmb_per_month",
+                "yield_rate", "waste_rate"
+            ]
             for field in required_fields:
-                if field not in business_data or not business_data[field]:
-                    errors.append(f"成本预测需要{field}字段")
-            
-            # 检查项目类型是否支持
-            project_type = business_data.get("project_type")
-            if project_type and project_type not in self.project_types:
-                errors.append(f"不支持的项目类型: {project_type}，支持类型: {list(self.project_types.keys())}")
-        
-        elif analysis_type in ["risk_assessment", "investment_risk_assessment"]:
-            if "project_params" not in business_data:
-                errors.append("风险评估需要项目参数(project_params)")
+                if field not in business_data:
+                    errors.append(f"单位成本核算需要{field}字段")
+            # 基础校验
+            if business_data.get("product_type") and business_data["product_type"] not in self.product_types:
+                errors.append(f"不支持的产品类型: {business_data['product_type']}，参考: {self.product_types}")
         
         elif analysis_type in ["comprehensive_analysis", "comprehensive_cost_analysis"]:
-            # 综合分析需要成本预测的基本参数
-            required_fields = ["capacity_mw", "project_type", "construction_period"]
+            # 综合分析以单位成本为核心，沿用单位成本必需字段
+            required_fields = [
+                "capacity_tpd", "product_type", "days_per_month",
+                "pta_consumption_t_per_ton", "meg_consumption_t_per_ton",
+                "electricity_kwh_per_ton", "steam_ton_per_ton",
+                "pta_price_rmb_per_ton", "meg_price_rmb_per_ton",
+                "electricity_price_rmb_per_kwh", "steam_price_rmb_per_ton",
+                "labor_cost_rmb_per_month_per_line", "lines_count",
+                "maintenance_cost_rate", "packaging_logistics_rate",
+                "depreciation_rmb_per_month", "other_overhead_rmb_per_month",
+                "yield_rate", "waste_rate"
+            ]
             for field in required_fields:
                 if field not in business_data:
                     errors.append(f"综合分析需要{field}字段")
@@ -291,11 +153,9 @@ class CostAgent(BusinessAgent):
                     "confidence": 0.0
                 }
             
-            # 调用MCP服务获取分析结果 - 统一分析类型判断逻辑
-            if analysis_type in ["cost_prediction", "hydropower_cost_prediction", "project_cost_prediction"] or task.task_type == "cost_prediction":
-                mcp_result = self._perform_cost_prediction(input_data)
-            elif analysis_type in ["risk_assessment", "investment_risk_assessment"]:
-                mcp_result = self._perform_risk_assessment(input_data)
+            # 调用MCP服务获取分析结果 - 化纤专用
+            if analysis_type == "chemical_fiber_unit_cost":
+                mcp_result = self._call_mcp_for_unit_cost(input_data)
             elif analysis_type in ["comprehensive_analysis", "comprehensive_cost_analysis"]:
                 mcp_result = self._perform_comprehensive_analysis(input_data)
             else:
@@ -338,19 +198,11 @@ class CostAgent(BusinessAgent):
                 "recommendations": []
             }
 
-    def _perform_cost_prediction(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """执行成本预测分析"""
-        return self._call_mcp_for_cost_prediction(data)
-    
-    def _perform_risk_assessment(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """执行风险评估分析"""
-        return self._call_mcp_for_risk_assessment(data)
-    
     def _perform_comprehensive_analysis(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """执行综合分析 - 组合使用成本预测和风险评估"""
         try:
-            # 第一步：执行成本预测
-            cost_result = self._call_mcp_for_cost_prediction(data)
+            # 第一步：执行单位成本核算
+            cost_result = self._call_mcp_for_unit_cost(data)
             if "error" in cost_result:
                 return cost_result
             
@@ -364,22 +216,14 @@ class CostAgent(BusinessAgent):
                 except (json.JSONDecodeError, ValueError, KeyError):
                     self.logger.warning("无法从成本预测结果中提取预测成本，使用默认值")
             
-            # 第二步：执行风险评估，使用预测成本
-            risk_data = data.copy()
-            risk_data["predicted_cost"] = predicted_cost
-            risk_result = self._call_mcp_for_risk_assessment(risk_data)
-            if "error" in risk_result:
-                return risk_result
-            
-            # 第三步：组合结果
+            # 第二步：组合结果
             comprehensive_result = {
                 "analysis_type": "comprehensive_analysis",
-                "cost_prediction": cost_result,
-                "risk_assessment": risk_result,
+                "unit_cost_analysis": cost_result,
                 "summary": {
                     "predicted_cost": predicted_cost,
                     "analysis_completed": True,
-                    "components": ["成本预测", "风险评估"]
+                    "components": ["单位成本核算"]
                 }
             }
             
@@ -571,32 +415,31 @@ class CostAgent(BusinessAgent):
     # MCP服务调用方法
     # ============================================================================
     
-    def _call_mcp_for_cost_prediction(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """调用MCP服务进行成本预测"""
+    def _call_mcp_for_unit_cost(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        """调用MCP服务进行化纤单位成本核算与敏感性分析"""
         return self.call_mcp_tool(
-            "predict_hydropower_cost",
+            "calculate_chemical_fiber_unit_cost",
             arguments={
-                "capacity_mw": data.get("capacity_mw", 100),
-                "project_type": data.get("project_type", "常规大坝"),
-                "construction_period": data.get("construction_period", 3),
-                "economic_indicator": data.get("economic_indicator", 1.0)
-            }
-        )
-    
-    def _call_mcp_for_risk_assessment(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """调用MCP服务进行风险评估"""
-        return self.call_mcp_tool(
-            "assess_project_risk",
-            arguments={
-                "predicted_cost": data.get("predicted_cost", 1.0),
-                "project_type": data.get("project_type", "常规大坝"),
-                "capacity_mw": data.get("capacity_mw", 100),
-                "construction_period": data.get("construction_period", 3),
-                "client_type": data.get("client_type", "国企"),
-                "project_complexity": data.get("project_complexity", "中等"),
-                "project_description": data.get("project_description", ""),
-                "location": data.get("location", "四川"),
-                "environmental_conditions": data.get("environmental_conditions", "")
+                "capacity_tpd": data.get("capacity_tpd", 100.0),
+                "product_type": data.get("product_type", "POY"),
+                "days_per_month": data.get("days_per_month", 30),
+                "pta_consumption_t_per_ton": data.get("pta_consumption_t_per_ton", 0.855),
+                "meg_consumption_t_per_ton": data.get("meg_consumption_t_per_ton", 0.345),
+                "electricity_kwh_per_ton": data.get("electricity_kwh_per_ton", 850.0),
+                "steam_ton_per_ton": data.get("steam_ton_per_ton", 0.12),
+                "pta_price_rmb_per_ton": data.get("pta_price_rmb_per_ton", 6000.0),
+                "meg_price_rmb_per_ton": data.get("meg_price_rmb_per_ton", 5000.0),
+                "electricity_price_rmb_per_kwh": data.get("electricity_price_rmb_per_kwh", 0.85),
+                "steam_price_rmb_per_ton": data.get("steam_price_rmb_per_ton", 200.0),
+                "labor_cost_rmb_per_month_per_line": data.get("labor_cost_rmb_per_month_per_line", 30000.0),
+                "lines_count": data.get("lines_count", 1),
+                "maintenance_cost_rate": data.get("maintenance_cost_rate", 0.03),
+                "packaging_logistics_rate": data.get("packaging_logistics_rate", 0.04),
+                "depreciation_rmb_per_month": data.get("depreciation_rmb_per_month", 50000.0),
+                "other_overhead_rmb_per_month": data.get("other_overhead_rmb_per_month", 20000.0),
+                "yield_rate": data.get("yield_rate", 0.95),
+                "waste_rate": data.get("waste_rate", 0.02),
+                "sensitivity_pct": data.get("sensitivity_pct", 0.1)
             }
         )
     
